@@ -1,6 +1,8 @@
 """Local config flow, with explicit single-motor or existing two-motor enrollment."""
 from __future__ import annotations
 
+import logging
+
 import voluptuous as vol
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigFlow
@@ -12,6 +14,8 @@ from .const import DOMAIN, CONF_KEY, CONF_KEY_ID, CONF_SLAVE_ADDRESS
 from .driver import CurtainDriver, parse_state
 from .account import fetch_key
 from .vendor.crypto import check_key
+
+_LOGGER = logging.getLogger(__name__)
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -106,7 +110,18 @@ class CurtainConfigFlow(ConfigFlow, domain=DOMAIN):
                 if (other_state is None or not other_state.calibrated
                     or other_state.chain_length != 2 or other_state.group_master):
                     return "pair_unconfirmed"
-        except Exception:
+        except Exception as err:
+            stage = driver.diagnostic_stage
+            # Only stage, response status/length and exception type: no raw frames,
+            # credentials, secrets or plaintext. Keep all enrollment checks intact.
+            _LOGGER.warning("Curtain 4 setup failed: stage=%s reply=%s error_type=%s",
+                            stage, driver.diagnostic_reply, type(err).__name__)
+            if stage == "gatt_connect":
+                return "gatt_failed"
+            if stage == "session_handshake":
+                return "session_failed"
+            if stage == "paired_chain":
+                return "chain_read_failed"
             return "cannot_connect"
         finally:
             try:

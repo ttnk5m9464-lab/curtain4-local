@@ -38,7 +38,10 @@
       "account_failed": "Sleutel ophalen is niet gelukt. Controleer het account of gebruik handmatige sleutel.",
       "cannot_connect": "Versleutelde status kon niet worden bevestigd. Sluit de SwitchBot-app en controleer Bluetooth-bereik en sleutel.",
       "not_ready": "Motor niet herkenbaar of gekalibreerd, of groepsrol niet ondersteund.",
-      "pair_unconfirmed": "De gekoppelde tweede motor kon niet zelfstandig worden bevestigd. Laat de app-koppeling intact; controleer Bluetooth-bereik."
+      "pair_unconfirmed": "De gekoppelde tweede motor kon niet zelfstandig worden bevestigd. Laat de app-koppeling intact; controleer Bluetooth-bereik.",
+      "gatt_failed": "Bluetooth GATT connection to the motor failed. Check proxy and signal.",
+      "session_failed": "Bluetooth connected, but the encrypted session could not be established.",
+      "chain_read_failed": "Encrypted status was verified, but the paired motor chain could not be read."
     },
     "abort": {
       "already_configured": "Motor is al toegevoegd.",

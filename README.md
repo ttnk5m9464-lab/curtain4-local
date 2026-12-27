@@ -12,7 +12,7 @@
 
 ## Install via HACS (custom repository)
 1. Back up HA and keep a local copy and restore key. Do not change the existing HA version for this experiment.
-2. HACS → ⋮ → Custom repositories → enter the URL of this public repository → Integration → Add. Install the pinned v0.3.0 test version. Restart HA when ready.
+2. HACS → ⋮ → Custom repositories → enter the URL of this public repository → Integration → Add. Install the pinned v0.3.1 test version. Restart HA when ready.
 3. Settings → Devices & services → Add integration → Curtain 4 Local (2025 backport).
 4. Confirm the already-calibrated master and, for a pair, the independent secondary advertisement and read-only encrypted chain response. The existing official app pairing and calibration must remain unchanged.
 5. The encrypted device key may be supplied manually. An optional one-time account key lookup through SwitchBot's HTTPS account API requires a SwitchBot account with a password (no OAuth implementation in this backport). Password/token not stored; the device key is stored in the HA config entry. Never share credentials, keys, or backups. The account flow has not been tested against live hardware.
@@ -31,3 +31,6 @@ Physical paired/individual motor control, speed modes, current firmware, active 
 - https://github.com/sblibs/pySwitchbot/pull/632
 
 Not affiliated with SwitchBot, HACS or Home Assistant. See LICENSE and the separate vendored license.
+
+### v0.3.1 diagnostic build
+Enrollment reports the failing GATT, encrypted-session, encrypted-status or pair-chain stage without logging secrets, device keys or raw frames. Motion commands and fail-closed pairing checks are unchanged.

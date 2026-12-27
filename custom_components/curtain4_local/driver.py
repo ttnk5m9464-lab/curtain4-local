@@ -97,6 +97,8 @@ class CurtainDriver:
         self._session = None
         self._generation = -1
         self._operation = asyncio.Lock()
+        self.diagnostic_stage = "idle"
+        self.diagnostic_reply = "none"
 
     def update_ble_device(self, ble_device):
         self._conn.ble_device = ble_device
@@ -110,17 +112,25 @@ class CurtainDriver:
         """One exchange; no automatic movement retry after ambiguous timeout."""
         try:
             async with self._conn.lock:
+                self.diagnostic_stage = "gatt_connect"
+                self.diagnostic_reply = "none"
                 await self._conn.ensure_connected()
                 if self._session is None or self._generation != self._conn.generation:
+                    self.diagnostic_stage = "session_handshake"
                     reply = await self._conn.exchange(SESSION_REQUEST + bytes((self._key_id,)))
+                    self.diagnostic_reply = self._reply_shape(reply)
                     self._session = Session.from_reply(self._key, reply)
                     self._generation = self._conn.generation
+                self.diagnostic_stage = {HOME: "home_status", ADVANCED: "advanced_status", STATUS: "position_status", CHAIN: "paired_chain"}.get(payload, "command")
+                self.diagnostic_reply = "none"
                 header, cipher = self._session.encrypt(payload[1:])
                 raw = await self._conn.exchange(bytes((payload[0], self._key_id)) + header + cipher)
+                self.diagnostic_reply = self._reply_shape(raw)
                 if not raw:
                     raise OperationError("No reply from Curtain 4")
                 plain = raw[:1] + self._session.decrypt(raw[4:])
                 self._session.advance()
+                self.diagnostic_reply = self._reply_shape(plain)
                 return plain
         except BaseException:
             self._session = None
@@ -130,6 +140,11 @@ class CurtainDriver:
             except Exception:
                 pass
             raise
+
+    @staticmethod
+    def _reply_shape(reply: bytes) -> str:
+        # Never log payload, keys, IVs, account IDs or MAC addresses.
+        return f"status=0x{reply[0]:02x},length={len(reply)}" if reply else "empty"
 
     async def verify_key(self) -> None:
         """Read only: validate an encrypted status response, not a motion."""

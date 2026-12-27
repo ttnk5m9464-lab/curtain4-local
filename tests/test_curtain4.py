@@ -355,3 +355,28 @@ async def test_register_native_platform_entity_service():
     assert args[1:]==("curtain4_local","move")
     assert kwargs["entity_domain"]=="cover"
     assert kwargs["func"] is curtain4_local._move_service
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('stage,expected', [('gatt_connect','gatt_failed'),('session_handshake','session_failed'),('home_status','cannot_connect'),('paired_chain','chain_read_failed')])
+async def test_setup_diagnostic_is_sanitized_and_fail_closed(stage, expected, caplog):
+    flow=config_flow.CurtainConfigFlow()
+    flow.hass=MagicMock()
+    flow._address=MAC
+    flow._name='pair'
+    flow.async_create_entry=MagicMock()
+    a,b=group_adv(master=True)
+    master=SimpleNamespace(address=MAC,service_data=a,manufacturer_data=b)
+    driver=MagicMock()
+    driver.diagnostic_stage=stage
+    driver.diagnostic_reply='status=0x81,length=17'
+    driver.verify_key=AsyncMock(side_effect=RuntimeError('PRIVATE_SECRET_NOT_FOR_LOG') if stage!='paired_chain' else None)
+    driver.read_pair=AsyncMock(side_effect=RuntimeError('PRIVATE_SECRET_NOT_FOR_LOG'))
+    driver.close_connection=AsyncMock()
+    with patch.object(config_flow.bluetooth,'async_last_service_info',return_value=master),patch.object(config_flow.bluetooth,'async_ble_device_from_address',return_value=MagicMock()),patch.object(config_flow,'CurtainDriver',return_value=driver):
+        assert await flow._finish('01',KEY)==expected
+    assert f'stage={stage}' in caplog.text
+    assert 'PRIVATE_SECRET_NOT_FOR_LOG' not in caplog.text
+    assert KEY not in caplog.text
+    flow.async_create_entry.assert_not_called()
+    driver.send_position.assert_not_called()
+    driver.close_connection.assert_awaited_once()
