@@ -1,0 +1,56 @@
+# Voorbeeld, niet automatisch laden. Vervang drie entity_id's door de werkelijke
+# IDs uit Instellingen > Apparaten & diensten > Curtain 4 Local.
+# Controleer eerst welke fysieke zijde motor A en B zijn. Doe eerst hardwaretests.
+# Scripts met exacte snelheid per actie, bruikbaar als scène-knop.
+# Voeg onder bestaande script: sectie toe of maak ze in HA via de UI.
+script:
+  gordijn_ochtend:
+    alias: Gordijn - rustig openen
+    mode: single
+    sequence:
+      - action: curtain4_local.move
+        target:
+          entity_id: cover.dubbelgordijn
+        data:
+          position: 100
+          speed: quietdrift
+  gordijn_tv:
+    alias: Gordijn - halfdicht voor tv
+    mode: single
+    sequence:
+      - action: curtain4_local.move
+        target:
+          entity_id: cover.dubbelgordijn
+        data:
+          position: 50
+          speed: silent
+  gordijn_privacy:
+    alias: Gordijn - snel dicht
+    mode: single
+    sequence:
+      - action: curtain4_local.move
+        target:
+          entity_id: cover.dubbelgordijn
+        data:
+          position: 0
+          speed: standard
+  gordijn_asymmetrisch:
+    alias: Gordijn - motor A open, motor B half
+    mode: single
+    sequence:
+      - action: curtain4_local.move
+        target:
+          entity_id: cover.dubbelgordijn_motor_a
+        data:
+          position: 100
+          speed: standard
+      # Wacht op werkelijke motorpositie voordat de andere zijde wordt gestart.
+      - wait_template: "{{ state_attr('cover.dubbelgordijn_motor_a','current_position') == 100 }}"
+        timeout: "00:05:00"
+        continue_on_timeout: false
+      - action: curtain4_local.move
+        target:
+          entity_id: cover.dubbelgordijn_motor_b
+        data:
+          position: 50
+          speed: quietdrift

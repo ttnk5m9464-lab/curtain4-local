@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Curtain 4 selecteren",
+        "description": "Kies een gekalibreerde losse motor of de hoofdmotor van een bestaand dubbelgordijn. De secundaire motor moet ook herkenbaar zijn.",
+        "data": {
+          "address": "Motor",
+          "name": "Naam"
+        }
+      },
+      "method": {
+        "title": "Bluetooth-sleutel",
+        "description": "De sleutel is nodig voor versleutelde Bluetooth-bediening.",
+        "menu_options": {
+          "key": "Sleutel handmatig invullen (lokaal)",
+          "account": "Sleutel ophalen met SwitchBot-account"
+        }
+      },
+      "key": {
+        "title": "Sleutel handmatig",
+        "data": {
+          "key_id": "Key ID (2 hex)",
+          "encryption_key": "Encryption key (32 hex)"
+        }
+      },
+      "account": {
+        "title": "SwitchBot-account (eenmalig)",
+        "description": "Accountgegevens gaan alleen via HTTPS naar SwitchBot om de sleutel van de gekozen motor op te halen. Wachtwoord en token worden niet opgeslagen.",
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        }
+      }
+    },
+    "error": {
+      "invalid_key": "Sleutel heeft een onjuist formaat.",
+      "account_failed": "Sleutel ophalen is niet gelukt. Controleer het account of gebruik handmatige sleutel.",
+      "cannot_connect": "Versleutelde status kon niet worden bevestigd. Sluit de SwitchBot-app en controleer Bluetooth-bereik en sleutel.",
+      "not_ready": "Motor niet herkenbaar of gekalibreerd, of groepsrol niet ondersteund.",
+      "pair_unconfirmed": "De gekoppelde tweede motor kon niet zelfstandig worden bevestigd. Laat de app-koppeling intact; controleer Bluetooth-bereik."
+    },
+    "abort": {
+      "already_configured": "Motor is al toegevoegd.",
+      "not_found": "Geen gekalibreerde Curtain 4 met actieve Bluetooth-verbinding gevonden.",
+      "grouped": "Geen bevestigde hoofdmotor van een dubbelgordijn gevonden."
+    }
+  }
+}

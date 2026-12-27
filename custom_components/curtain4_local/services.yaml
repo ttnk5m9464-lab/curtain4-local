@@ -1,0 +1,27 @@
+move:
+  name: Curtain 4 verplaatsen
+  description: Stuur exact één zichtbare cover naar een positie met een expliciete snelheid. Deze actie verandert de lokale snelheidskeuze niet.
+  target:
+    entity:
+      integration: curtain4_local
+      domain: cover
+  fields:
+    position:
+      name: Opening
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider
+    speed:
+      name: Snelheid
+      required: true
+      selector:
+        select:
+          options:
+            - default
+            - standard
+            - quietdrift
+            - silent

@@ -1,0 +1,5 @@
+{
+  "name": "Curtain 4 Local (2025 backport)",
+  "homeassistant": "2025.12.2",
+  "render_readme": true
+}

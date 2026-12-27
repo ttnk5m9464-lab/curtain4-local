@@ -1,0 +1,17 @@
+{
+  "domain": "curtain4_local",
+  "name": "Curtain 4 Local (2025 backport)",
+  "version": "0.3.0",
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
+  "iot_class": "local_push",
+  "integration_type": "device",
+  "documentation": "https://github.com/ttnk5m9464-lab/curtain4-local",
+  "codeowners": [
+    "@ttnk5m9464-lab"
+  ],
+  "requirements": [],
+  "issue_tracker": "https://github.com/ttnk5m9464-lab/curtain4-local/issues"
+}

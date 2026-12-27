@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.tar
+*.db
+*.db-shm
+*.db-wal
+*.log
+.storage/
+secrets.yaml
+configuration.yaml
