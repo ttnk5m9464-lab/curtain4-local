@@ -234,7 +234,8 @@ async def test_pair_setup_reads_only_and_requires_matching_secondary():
         assert await flow._finish("01",KEY)=={"type":"create_entry"}
     assert flow.async_create_entry.call_args.kwargs["data"]["slave_address"]==SLAVE
     driver.verify_key.assert_awaited_once()
-    driver.read_pair.assert_awaited_once_with(MAC)
+    assert driver.read_pair.await_count == 2
+    assert all(call.args == (MAC,) for call in driver.read_pair.await_args_list)
     driver.send_position.assert_not_called()
     with patch.object(config_flow.bluetooth,"async_last_service_info",side_effect=[master,None]),patch.object(config_flow.bluetooth,"async_ble_device_from_address",return_value=MagicMock()),patch.object(config_flow,"CurtainDriver",return_value=driver):
         assert await flow._finish("01",KEY)=="pair_unconfirmed"
@@ -380,3 +381,32 @@ async def test_setup_diagnostic_is_sanitized_and_fail_closed(stage, expected, ca
     flow.async_create_entry.assert_not_called()
     driver.send_position.assert_not_called()
     driver.close_connection.assert_awaited_once()
+
+
+def test_chain_layout_reserved_and_reversed_master_echo():
+    from custom_components.curtain4_local.driver import chain_shape
+    m=bytes.fromhex(MAC.replace(":", "")); s=bytes.fromhex(SLAVE.replace(":", ""))
+    for first in (bytes(6), bytes([255])*6, bytes.fromhex("112233445566")):
+        assert read_pair_addresses(b"\x01\x02"+first+s, MAC)==SLAVE
+    assert read_pair_addresses(b"\x01\x02"+m[::-1]+s[::-1], MAC)==SLAVE
+    shape=chain_shape(b"\x01\x02"+m[::-1]+s[::-1],MAC)
+    assert shape=="role=2,first=master_reversed,second=distinct"
+    for frame in (b"\x01\x01"+m+s,b"\x01\x02"+s+m,b"\x01\x02"+bytes(6)+m):
+        with pytest.raises(OperationError): read_pair_addresses(frame,MAC)
+
+@pytest.mark.asyncio
+async def test_chain_length_one_secondary_requires_exact_live_advertisement_and_stable_pair():
+    flow=config_flow.CurtainConfigFlow(); flow.hass=MagicMock();flow._address=MAC;flow._name="pair"
+    flow.async_create_entry=MagicMock(return_value={"type":"create_entry"})
+    a,b=group_adv(master=True); c,d=adv(chain=1)
+    master=SimpleNamespace(address=MAC,service_data=a,manufacturer_data=b)
+    slave=SimpleNamespace(address=SLAVE,service_data=c,manufacturer_data=d)
+    driver=MagicMock();driver.verify_key=AsyncMock();driver.close_connection=AsyncMock()
+    driver.read_pair=AsyncMock(side_effect=[SLAVE, SLAVE])
+    with patch.object(config_flow.bluetooth,"async_last_service_info",side_effect=[master,slave]),patch.object(config_flow.bluetooth,"async_ble_device_from_address",return_value=MagicMock()),patch.object(config_flow,"CurtainDriver",return_value=driver):
+        assert await flow._finish("01",KEY)=={"type":"create_entry"}
+    driver.read_pair=AsyncMock(side_effect=[SLAVE, "AB:CD:EF:00:11:24"])
+    flow.async_create_entry.reset_mock()
+    with patch.object(config_flow.bluetooth,"async_last_service_info",side_effect=[master,slave]),patch.object(config_flow.bluetooth,"async_ble_device_from_address",return_value=MagicMock()),patch.object(config_flow,"CurtainDriver",return_value=driver):
+        assert await flow._finish("01",KEY)=="pair_unconfirmed"
+    flow.async_create_entry.assert_not_called();driver.send_position.assert_not_called()

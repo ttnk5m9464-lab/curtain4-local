@@ -34,3 +34,6 @@ Not affiliated with SwitchBot, HACS or Home Assistant. See LICENSE and the separ
 
 ### v0.3.1 diagnostic build
 Enrollment reports the failing GATT, encrypted-session, encrypted-status or pair-chain stage without logging secrets, device keys or raw frames. Motion commands and fail-closed pairing checks are unchanged.
+
+### 0.3.2 (experimental)
+Refines the two-motor chain parser: documented master role and partner slot; does not assume the first slot echoes the master, and recognizes a consistent reversed-address echo. Requires the exact calibrated secondary advertisement and two matching read-only chain responses. Secondary advertisements with chain length 1 can be accepted only when independently associated by this chain; every movement still rechecks the exact stored partner. Structural diagnostics disclose no raw frames or addresses. Hardware validation remains pending.

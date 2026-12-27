@@ -88,7 +88,7 @@ class Controller:
 
     def slave_valid(self):
         s=self.slave_state
-        return bool(self.slave_present and s and s.calibrated and s.chain_length==2 and not s.group_master)
+        return bool(self.slave_present and s and s.calibrated and s.chain_length in (1, 2) and not s.group_master)
 
     @property
     def available(self):

@@ -76,19 +76,36 @@ ADVANCED = bytes.fromhex("570f460402")
 STATUS = bytes.fromhex("570f468101")
 
 def read_pair_addresses(reply: bytes, master_address: str) -> str:
-    """Strictly accept a two-device chain with this master at bytes 2–7.
-    Reject unknown layouts, mismatched masters, zero/self/broadcast partner.
-    No endian guessing; real hardware may need a separately verified parser.
+    """Read the partner slot documented for the master role (byte 1 == 2).
+
+    The first MAC slot is documented as the master address when queried via
+    the secondary, not as a guaranteed echo on the master. It is not
+    used for identity on master replies. A reversed echo proves byte
+    order for both addresses; otherwise use the documented byte order.
+    The config flow additionally confirms the exact partner advertisement.
     """
-    if len(reply) < 14 or reply[0] not in OK or reply[1] != 2:
+    if len(reply) != 14 or reply[0] not in OK or reply[1] != 2:
         raise OperationError("Unrecognized two-motor chain")
     master = bytes.fromhex(master_address.replace(":", ""))
-    if reply[2:8] != master:
-        raise OperationError("Chain master address does not match enrolled motor")
-    slave = reply[8:14]
-    if slave in (master, bytes(6), bytes([255])*6):
+    first, slave = reply[2:8], reply[8:14]
+    if first == master[::-1] and first != master:
+        slave = slave[::-1]
+    if slave in (master, master[::-1], bytes(6), bytes([255])*6):
         raise OperationError("Invalid secondary motor address")
     return ":".join(f"{n:02X}" for n in slave)
+
+
+def chain_shape(reply: bytes, master_address: str) -> str:
+    """Only structural facts, never MAC addresses or decrypted data."""
+    if len(reply) != 14:
+        return "unexpected_length"
+    master = bytes.fromhex(master_address.replace(":", ""))
+    first, second = reply[2:8], reply[8:14]
+    first_kind = ("master" if first == master else "master_reversed" if first == master[::-1]
+                  else "empty" if first in (bytes(6), bytes([255])*6) else "other")
+    second_kind = ("empty" if second in (bytes(6), bytes([255])*6) else "self"
+                   if second in (master, master[::-1]) else "distinct")
+    return f"role={reply[1]},first={first_kind},second={second_kind}"
 
 class CurtainDriver:
     def __init__(self, ble_device, key_id: str, encryption_key: str):
@@ -160,7 +177,9 @@ class CurtainDriver:
 
     async def read_pair(self, master_address):
         async with self._operation:
-            return read_pair_addresses(await self._request_locked(CHAIN),master_address)
+            reply = await self._request_locked(CHAIN)
+            self.diagnostic_reply += "," + chain_shape(reply, master_address)
+            return read_pair_addresses(reply, master_address)
 
     async def send_position(self, position, *, master_address=None, slave_address=None, role=None, speed="default"):
         async with self._operation:

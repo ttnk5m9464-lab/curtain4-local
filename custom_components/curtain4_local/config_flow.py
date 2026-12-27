@@ -105,10 +105,18 @@ class CurtainConfigFlow(ConfigFlow, domain=DOMAIN):
                 # Independent advertisement from the exact secondary motor.
                 other = bluetooth.async_last_service_info(self.hass,slave,connectable=False)
                 if other is None:
+                    _LOGGER.warning("Curtain 4 partner confirmation failed: exact partner advertisement absent")
                     return "pair_unconfirmed"
                 other_state = parse_state(other.service_data,other.manufacturer_data)
                 if (other_state is None or not other_state.calibrated
-                    or other_state.chain_length != 2 or other_state.group_master):
+                    or other_state.chain_length not in (1, 2) or other_state.group_master):
+                    _LOGGER.warning("Curtain 4 partner confirmation failed: model_recognized=%s calibrated=%s chain_length=%s master=%s",
+                                    other_state is not None, bool(other_state and other_state.calibrated),
+                                    other_state.chain_length if other_state else None, bool(other_state and other_state.group_master))
+                    return "pair_unconfirmed"
+                # Independently confirm the same partner a second time before
+                # enrolling, including units which advertise chain length 1.
+                if await driver.read_pair(self._address) != slave:
                     return "pair_unconfirmed"
         except Exception as err:
             stage = driver.diagnostic_stage
